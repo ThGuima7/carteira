@@ -1,0 +1,36 @@
+// Prisma schema — camada de infraestrutura.
+// Saldo e valores em CENTAVOS (Int) para nunca usar float.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id           String   @id
+  document     String   @unique // dígitos do CPF/CNPJ
+  balanceCents Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  outgoing Transaction[] @relation("FromAccount")
+  incoming Transaction[] @relation("ToAccount")
+}
+
+model Transaction {
+  id            String   @id
+  type          String // DEPOSIT | WITHDRAWAL | TRANSFER | CASHBACK
+  amountCents   Int
+  fromAccountId String?
+  toAccountId   String?
+  createdAt     DateTime @default(now())
+
+  fromAccount Account? @relation("FromAccount", fields: [fromAccountId], references: [id])
+  toAccount   Account? @relation("ToAccount", fields: [toAccountId], references: [id])
+
+  @@index([fromAccountId])
+  @@index([toAccountId])
+}
